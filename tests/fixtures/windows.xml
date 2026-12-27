@@ -1,0 +1,43 @@
+<domain type='kvm'>
+  <name>win-app</name>
+  <uuid>5d6e7f80-91a2-4b3c-8d4e-5f6071829a33</uuid>
+  <metadata>
+    <libosinfo:libosinfo xmlns:libosinfo="http://libosinfo.org/xmlns/libvirt/domain/1.0">
+      <libosinfo:os id="http://microsoft.com/win/11"/>
+    </libosinfo:libosinfo>
+  </metadata>
+  <memory unit='MiB'>8192</memory>
+  <vcpu>4</vcpu>
+  <os>
+    <type arch='x86_64' machine='q35'>hvm</type>
+    <loader readonly='yes' type='pflash'>/usr/share/OVMF/OVMF_CODE_4M.fd</loader>
+    <nvram>/var/lib/libvirt/qemu/nvram/win-app_VARS.fd</nvram>
+  </os>
+  <features>
+    <acpi/>
+    <hyperv mode='custom'>
+      <relaxed state='on'/>
+    </hyperv>
+  </features>
+  <cpu mode='host-model'/>
+  <devices>
+    <disk type='network' device='disk'>
+      <driver name='qemu' type='raw' cache='none'/>
+      <source protocol='rbd' name='vms/win-app-disk0'>
+        <host name='ceph1.example.net' port='6789'/>
+      </source>
+      <target dev='sda' bus='sata'/>
+    </disk>
+    <interface type='network'>
+      <mac address='52:54:00:cc:00:01'/>
+      <source network='default'/>
+      <model type='e1000e'/>
+    </interface>
+    <channel type='unix'>
+      <target type='virtio' name='org.qemu.guest_agent.0'/>
+    </channel>
+    <graphics type='spice' autoport='yes' passwd='example-only'>
+      <listen type='address' address='::'/>
+    </graphics>
+  </devices>
+</domain>

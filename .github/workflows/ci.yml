@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "wip/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Unit tests
+        run: python -m pytest --cov --cov-report=term-missing
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: ruff
+        run: ruff check .
+      - name: mypy --strict
+        run: mypy
+
+  integration:
+    # Runs the real libvirt-python code path against libvirt's built-in test
+    # driver, which needs neither KVM nor a running libvirtd.
+    name: integration (${{ matrix.bindings }} bindings)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bindings: [pip, distro]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install libvirt (pip bindings)
+        if: matrix.bindings == 'pip'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libvirt-dev pkg-config python3-venv
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install libvirt-python .
+      - name: Install libvirt (distro python3-libvirt)
+        if: matrix.bindings == 'distro'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-libvirt python3-venv
+          python3 -m venv --system-site-packages /tmp/venv
+          /tmp/venv/bin/pip install .
+      - name: libvirt version
+        run: /tmp/venv/bin/python -c "import libvirt; print(libvirt.getVersion())"
+      - name: Audit test:///default
+        run: |
+          set +e
+          /tmp/venv/bin/libvirt-audit -c test:///default
+          /tmp/venv/bin/libvirt-audit -c test:///default --format json > default.json
+          code=$?
+          set -e
+          echo "exit code: $code"
+          test "$code" -le 1
+          /tmp/venv/bin/python - <<'PY'
+          import json
+          doc = json.load(open("default.json"))
+          assert doc["uri"] == "test:///default", doc["uri"]
+          assert doc["counts"]["domains"] >= 1, doc["counts"]
+          print("default driver:", doc["counts"], doc["summary"])
+          PY
+      - name: Audit custom test-driver node with deliberate issues
+        run: |
+          uri="test://$GITHUB_WORKSPACE/tests/integration/node.xml"
+          /tmp/venv/bin/libvirt-audit -c "$uri" --fail-on never
+          /tmp/venv/bin/libvirt-audit -c "$uri" --format json --fail-on never > node.json
+          /tmp/venv/bin/python tests/integration/assert_findings.py node.json
+      - name: Exit codes, --ignore and --min-severity
+        run: |
+          uri="test://$GITHUB_WORKSPACE/tests/integration/node.xml"
+          set +e
+          /tmp/venv/bin/libvirt-audit -c "$uri" --fail-on high > /dev/null
+          high=$?
+          /tmp/venv/bin/libvirt-audit -c "$uri" --fail-on high \
+            --ignore disk-cache-unsafe,duplicate-mac > /dev/null
+          ignored=$?
+          /tmp/venv/bin/libvirt-audit -c test:///nonexistent/node.xml > /dev/null 2>err.txt
+          broken=$?
+          set -e
+          echo "high=$high ignored=$ignored broken=$broken"
+          cat err.txt
+          test "$high" -eq 1
+          test "$ignored" -eq 0
+          test "$broken" -eq 2
+          /tmp/venv/bin/libvirt-audit -c "$uri" --min-severity high --fail-on never \
+            | tee high.txt
+          ! grep -E '^\s+(MEDIUM|LOW|INFO) ' high.txt
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks 8.30.1
+        run: |
+          curl -sSfL -o gitleaks.tar.gz \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+      - name: Scan history
+        run: ./gitleaks git --no-banner --redact -v .
