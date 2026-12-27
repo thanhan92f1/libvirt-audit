@@ -58,6 +58,7 @@
       <name>before-upgrade</name>
       <state>running</state>
       <creationTime>1577836800</creationTime>
+      <active>0</active>
       <memory snapshot='internal'/>
       <disks>
         <disk name='vda' snapshot='internal'/>
@@ -67,6 +68,7 @@
       <name>overlay-1</name>
       <state>disk-snapshot</state>
       <creationTime>1609459200</creationTime>
+      <active>0</active>
       <memory snapshot='no'/>
       <disks>
         <disk name='vda' snapshot='external' type='file'>
