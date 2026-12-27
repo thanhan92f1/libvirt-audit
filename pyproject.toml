@@ -1,0 +1,90 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "libvirt-audit"
+dynamic = ["version"]
+description = "Read-only audit CLI for KVM/QEMU hosts managed by libvirt"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [{ name = "thanhan92f1" }]
+keywords = ["libvirt", "kvm", "qemu", "audit", "virtualization", "sysadmin"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: System Administrators",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: System :: Systems Administration",
+  "Typing :: Typed",
+]
+# libvirt-python is optional so that distribution packages (python3-libvirt)
+# can be used instead of building the bindings from source.
+dependencies = []
+
+[project.optional-dependencies]
+libvirt = ["libvirt-python>=8.0"]
+dev = ["pytest>=7.4", "pytest-cov>=4.1", "ruff>=0.6", "mypy>=1.10"]
+
+[project.scripts]
+libvirt-audit = "libvirt_audit.cli:run"
+
+[project.urls]
+Homepage = "https://github.com/thanhan92f1/libvirt-audit"
+Issues = "https://github.com/thanhan92f1/libvirt-audit/issues"
+Changelog = "https://github.com/thanhan92f1/libvirt-audit/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/libvirt_audit/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/libvirt_audit"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "src/",
+  "tests/",
+  "README.md",
+  "CHANGELOG.md",
+  "CONTRIBUTING.md",
+  "SECURITY.md",
+  "LICENSE",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["libvirt_audit"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "C4", "PT"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+# libvirt-python ships no type information; the adapter converts every value
+# it gets from the bindings to a plain Python type.
+module = ["libvirt"]
+ignore_missing_imports = true

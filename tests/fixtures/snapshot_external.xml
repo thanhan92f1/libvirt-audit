@@ -1,0 +1,11 @@
+<domainsnapshot>
+  <name>overlay-1</name>
+  <state>disk-snapshot</state>
+  <creationTime>1790000000</creationTime>
+  <memory snapshot='no'/>
+  <disks>
+    <disk name='vda' snapshot='external' type='file'>
+      <source file='/var/lib/libvirt/images/web-good.overlay-1'/>
+    </disk>
+  </disks>
+</domainsnapshot>

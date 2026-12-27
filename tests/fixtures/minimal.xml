@@ -1,0 +1,17 @@
+<domain type='kvm'>
+  <name>bare</name>
+  <uuid>00000000-0000-4000-8000-000000000044</uuid>
+  <memory>1048576</memory>
+  <devices>
+    <disk type='volume' device='disk'>
+      <driver name='qemu' type='raw'/>
+      <source pool='ceph' volume='bare-root'/>
+      <target dev='sda' bus='sata'/>
+    </disk>
+    <interface type='user'>
+      <mac address='52:54:00:dd:00:01'/>
+      <model type='rtl8139'/>
+    </interface>
+    <graphics type='vnc' listen='0.0.0.0'/>
+  </devices>
+</domain>

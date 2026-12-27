@@ -1,0 +1,9 @@
+<domainsnapshot>
+  <name>before-upgrade</name>
+  <state>running</state>
+  <creationTime>1700000000</creationTime>
+  <memory snapshot='internal'/>
+  <disks>
+    <disk name='vda' snapshot='internal'/>
+  </disks>
+</domainsnapshot>

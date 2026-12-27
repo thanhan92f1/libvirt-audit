@@ -1,0 +1,7 @@
+<pool type='rbd'>
+  <name>ceph</name>
+  <source>
+    <host name='ceph1.example.net' port='6789'/>
+    <name>vms</name>
+  </source>
+</pool>

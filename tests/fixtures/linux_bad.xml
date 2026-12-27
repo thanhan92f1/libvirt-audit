@@ -1,0 +1,59 @@
+<domain type='kvm'>
+  <name>db-bad</name>
+  <uuid>2b9e4f10-7c55-4d0a-8e2f-6a1b3c4d5e22</uuid>
+  <metadata>
+    <libosinfo:libosinfo xmlns:libosinfo="http://libosinfo.org/xmlns/libvirt/domain/1.0">
+      <libosinfo:os id="http://debian.org/debian/12"/>
+    </libosinfo:libosinfo>
+  </metadata>
+  <memory unit='GiB'>16</memory>
+  <currentMemory unit='GiB'>8</currentMemory>
+  <vcpu placement='static' current='6'>8</vcpu>
+  <os>
+    <type arch='x86_64' machine='pc-i440fx-8.2'>hvm</type>
+    <boot dev='hd'/>
+  </os>
+  <devices>
+    <disk type='file' device='disk'>
+      <driver name='qemu' type='qcow2' cache='unsafe'/>
+      <source file='/var/lib/libvirt/images/db-bad-3.qcow2'/>
+      <backingStore type='file'>
+        <format type='qcow2'/>
+        <source file='/var/lib/libvirt/images/db-bad-2.qcow2'/>
+        <backingStore type='file'>
+          <format type='qcow2'/>
+          <source file='/var/lib/libvirt/images/db-bad-1.qcow2'/>
+          <backingStore type='file'>
+            <format type='qcow2'/>
+            <source file='/var/lib/libvirt/images/db-bad-0.qcow2'/>
+            <backingStore type='file'>
+              <format type='raw'/>
+              <source file='/var/lib/libvirt/images/debian-base.raw'/>
+              <backingStore/>
+            </backingStore>
+          </backingStore>
+        </backingStore>
+      </backingStore>
+      <target dev='hda' bus='ide'/>
+    </disk>
+    <disk type='block' device='disk'>
+      <driver name='qemu' type='raw' cache='writeback'/>
+      <source dev='/dev/vg0/db-bad-data'/>
+      <target dev='sdb' bus='scsi'/>
+    </disk>
+    <controller type='scsi' index='0' model='lsilogic'/>
+    <interface type='bridge'>
+      <mac address='52:54:00:bb:00:01'/>
+      <source bridge='br0'/>
+      <model type='e1000'/>
+    </interface>
+    <interface type='bridge'>
+      <mac address='52:54:00:aa:00:01'/>
+      <source bridge='br0'/>
+    </interface>
+    <graphics type='vnc' port='5901' autoport='no' listen='0.0.0.0'>
+      <listen type='address' address='0.0.0.0'/>
+    </graphics>
+    <memballoon model='none'/>
+  </devices>
+</domain>
